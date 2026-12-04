@@ -10,6 +10,7 @@ import loanApplicationsRoutes from "./modules/loanApplications/loanApplications.
 import membersRoutes from "./modules/members/members.routes.js";
 import barangaysRoutes from "./modules/barangays/barangays.routes.js";
 import notificationsRoutes from "./modules/notifications/notifications.routes.js";
+import pushRoutes from "./modules/push/push.routes.js";
 import productionRoutes from "./modules/production/production.routes.js";
 import financeRoutes from "./modules/finance/finance.routes.js";
 import maoRoutes from "./modules/mao/mao.routes.js";
@@ -73,6 +74,7 @@ app.use("/api/loan-applications", loanApplicationsRoutes);
 app.use("/api/members", membersRoutes);
 app.use("/api/barangays", barangaysRoutes);
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/push", pushRoutes);
 app.use("/api/production", productionRoutes);
 app.use("/api/finance", financeRoutes);
 app.use("/api/mao", maoRoutes);

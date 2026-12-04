@@ -34,6 +34,9 @@ const renderToastIcon = ({ type }) => {
   return <Icon size={18} strokeWidth={2.25} style={{ color }} />;
 };
 
+// Receives phone push notifications (public/sw.js); unsupported browsers just skip it.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <StrictMode>

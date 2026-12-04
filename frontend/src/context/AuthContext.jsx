@@ -31,6 +31,12 @@ export function AuthProvider({ children }) {
   function logout() {
     localStorage.removeItem("smartcoop_token");
     setUser(null);
+    // A shared phone must stop getting this user's notifications. Dropping the
+    // browser side is enough: the server forgets the row on its next send (410).
+    navigator.serviceWorker?.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => sub?.unsubscribe())
+      .catch(() => {});
   }
 
   return (

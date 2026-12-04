@@ -21,6 +21,7 @@ import MemberSelfView from "./pages/MemberSelfView";
 import MyDeliveries from "./pages/MyDeliveries";
 import MyReceipts from "./pages/MyReceipts";
 import MyLoans from "./pages/MyLoans";
+import MySettings from "./pages/MySettings";
 import MemberDashboard from "./pages/MemberDashboard";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
@@ -82,6 +83,7 @@ function App() {
         <Route path="/my-deliveries" element={<ProtectedRoute roles={["MEMBER"]}><MyDeliveries /></ProtectedRoute>} />
         <Route path="/my-receipts" element={<ProtectedRoute roles={["MEMBER"]}><MyReceipts /></ProtectedRoute>} />
         <Route path="/my-loans" element={<ProtectedRoute roles={["MEMBER"]}><MyLoans /></ProtectedRoute>} />
+        <Route path="/my-settings" element={<ProtectedRoute roles={["MEMBER"]}><MySettings /></ProtectedRoute>} />
 
         {/* Shared */}
         <Route path="/notifications" element={<Notifications />} />

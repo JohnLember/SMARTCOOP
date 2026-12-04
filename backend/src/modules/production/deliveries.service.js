@@ -4,6 +4,7 @@ import { logActivity } from "../../utils/activityLog.js";
 import { evaluateAndSave } from "../progression/progression.service.js";
 import * as credit from "../finance/credit.service.js";
 import { promoteIfEligible } from "../members/members.service.js";
+import { create as createNotification } from "../notifications/notifications.service.js";
 
 const deliveryInclude = {
   member: { select: { id: true, memberNo: true, firstName: true, lastName: true } },
@@ -104,7 +105,18 @@ export async function create(data, actorId) {
   // Accumulated CBU may have crossed the Regular threshold.
   await promoteIfEligible(data.memberId).catch(() => {});
 
-  return getById(delivery.id);
+  const saved = await getById(delivery.id);
+  // The member hears about their net pay without opening the app (also pushed to their phone).
+  const deductions = cbu + supplies + dayong;
+  await createNotification(
+    {
+      title: "Rubber delivery recorded",
+      message: `${weightKg} kg × ₱${fmt(pricePerKg)} = ₱${fmt(totalAmount)}. Less deductions ₱${fmt(deductions)}. Net pay ₱${fmt(saved.receipt.netAmount)}.`,
+      recipientMemberId: data.memberId,
+    },
+    actorId
+  ).catch(() => {});
+  return saved;
 }
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;

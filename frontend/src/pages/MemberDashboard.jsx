@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { Card, PageSkeleton, PageHeader, StatCard, Button, Input, Modal, EmptyState } from "../components/ui";
 import { Truck, Wallet, Plus, Coins, Scale } from "lucide-react";
 import ShowComputation from "../components/ShowComputation";
+import PhoneNotifications from "../components/PhoneNotifications";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -102,6 +103,8 @@ export default function MemberDashboard() {
         title={`Welcome, ${member.firstName}`}
         subtitle="Your deliveries, earnings and loans at a glance"
       />
+
+      <PhoneNotifications hideWhenOn />
 
       <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Total delivered" value={`${summary.kg.toLocaleString()} kg`} icon={Scale} accent="emerald" />

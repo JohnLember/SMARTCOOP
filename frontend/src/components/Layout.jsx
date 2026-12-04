@@ -21,6 +21,7 @@ import {
   FileCheck,
   Menu,
   X,
+  Settings,
 } from "lucide-react";
 
 // Navigation items per role, grouped into sections so a long flat list
@@ -87,6 +88,7 @@ const NAV = {
       { to: "/my-receipts", label: "My Receipts", icon: ReceiptText },
       { to: "/my-loans", label: "My Loans", icon: Wallet },
       { to: "/notifications", label: "Notifications", icon: Bell },
+      { to: "/my-settings", label: "Settings", icon: Settings },
     ] },
   ],
 };

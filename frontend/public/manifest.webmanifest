@@ -1,0 +1,11 @@
+{
+  "name": "SMARTCOOP — San Luis Rubber Producer's Cooperative",
+  "short_name": "SMARTCOOP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBFBFA",
+  "theme_color": "#346538",
+  "icons": [
+    { "src": "/smartcoop-mark.png", "sizes": "192x192 512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,5 +1,6 @@
 import prisma from "../../config/db.js";
 import { notFound } from "../../utils/httpError.js";
+import * as push from "../push/push.service.js";
 
 // What this user is allowed to see — and therefore act on:
 //  - addressed to their role, OR
@@ -19,9 +20,11 @@ export function listForUser(user) {
   });
 }
 
-// Creates an announcement / notification.
-export function create({ title, message, recipientRole, recipientMemberId }, senderUserId) {
-  return prisma.notification.create({
+// Creates an announcement / notification, then pushes it to the audience's
+// phones (panel comment: members should see it without opening the website).
+// The push is not awaited and never fails the caller.
+export async function create({ title, message, recipientRole, recipientMemberId }, senderUserId) {
+  const notification = await prisma.notification.create({
     data: {
       title,
       message,
@@ -30,6 +33,8 @@ export function create({ title, message, recipientRole, recipientMemberId }, sen
       senderUserId,
     },
   });
+  push.sendForNotification(notification).catch(() => {});
+  return notification;
 }
 
 // Deletes one or many. The audience filter is part of the where clause, so a
