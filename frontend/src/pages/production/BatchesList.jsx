@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api, { apiError } from "../../lib/api";
 import { toast } from "react-toastify";
-import { Button, Card, Select, Input, TableSkeleton, PageHeader, Badge, Modal, DataTable} from "../../components/ui";
+import { Button, Card, Select, Input, SearchInput, TableSkeleton, PageHeader, Badge, Modal, DataTable, Pagination } from "../../components/ui";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { formatDate } from "../../lib/format";
+import { usePagination } from "../../lib/usePagination";
 import { Plus, Trash2 } from "lucide-react";
 
 const STATUS_COLOR = { OPEN: "green", CLOSED: "amber", SETTLED: "slate" };
+const PAGE_SIZES = [10, 20, 30, 50];
 
 // End date implied by the period type: Kinsina = a 15-day (inclusive) window,
 // Katapusan = through the last day of the start date's month. Local-time parts
@@ -33,6 +35,18 @@ export default function BatchesList() {
     startDate: "",
     endDate: "",
   });
+  const [search, setSearch] = useState("");
+  const [pageSize, setPageSize] = useState(10);
+
+  // Client-side: the endpoint already returns every batch.
+  const q = search.trim().toLowerCase();
+  const filtered = (batches ?? []).filter(
+    (b) =>
+      !q ||
+      [b.barangay.name, b.periodType, b.status, formatDate(b.startDate), formatDate(b.endDate)]
+        .some((v) => String(v).toLowerCase().includes(q))
+  );
+  const { page, setPage, pageCount, pageItems } = usePagination(filtered, pageSize);
 
   async function load() {
     const res = await api.get("/production/batches");
@@ -154,6 +168,36 @@ export default function BatchesList() {
         </form>
       </Modal>
 
+      <Card className="mb-4">
+        <div className="flex items-end gap-3">
+          <div className="flex-1">
+            <SearchInput
+              label="Search barangay, period, status or date"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search…"
+            />
+          </div>
+          <div className="w-32">
+            <Select
+              label="Rows per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+            >
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </Card>
+
       {!batches ? (
         <TableSkeleton />
       ) : (
@@ -170,7 +214,7 @@ export default function BatchesList() {
               </tr>
             </thead>
             <tbody>
-              {batches.map((b) => (
+              {pageItems.map((b) => (
                 <tr key={b.id} className="hover:bg-[#F7F6F3]">
                   <td className="px-4 py-3">
                     <Link to={`/batches/${b.id}`} className="font-medium text-[#346538] hover:underline">
@@ -197,10 +241,10 @@ export default function BatchesList() {
                   </td>
                 </tr>
               ))}
-              {batches.length === 0 && (
+              {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-[#5F5E5A]">
-                    No loading batches yet.
+                    {batches.length === 0 ? "No loading batches yet." : "No batches match your search."}
                   </td>
                 </tr>
               )}
@@ -208,6 +252,7 @@ export default function BatchesList() {
           </DataTable>
         </Card>
       )}
+      {batches && <Pagination page={page} pageCount={pageCount} onPage={setPage} />}
     </div>
   );
 }

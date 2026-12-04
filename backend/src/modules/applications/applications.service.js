@@ -55,6 +55,15 @@ const samePerson = ({ firstName, lastName }) => ({
 
 // Public: a prospective member submits an application.
 export async function create(data) {
+  // Automatic eligibility check (panel comment): the Cooperative Code admits
+  // persons of legal age, so an under-18 applicant is rejected here, with the reason.
+  const turns18 = new Date(data.birthdate);
+  if (Number.isNaN(turns18.getTime())) throw badRequest("Enter a valid birthdate");
+  turns18.setFullYear(turns18.getFullYear() + 18);
+  if (turns18 > new Date()) {
+    throw badRequest("Not accepted: applicants must be at least 18 years old to become a member.");
+  }
+
   // Someone already on the roster — or already in the review queue — must not
   // enter it a second time.
   const member = await prisma.member.findFirst({
