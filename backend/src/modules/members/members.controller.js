@@ -122,24 +122,6 @@ export async function createAccount(req, res, next) {
 
 // --- Progression / Priority Ranking ---
 
-export async function evaluate(req, res, next) {
-  try {
-    const result = await progression.evaluateAndSave(Number(req.params.id));
-    if (!result) throw forbidden("Member not found");
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function evaluateAll(_req, res, next) {
-  try {
-    res.json(await progression.evaluateAll());
-  } catch (err) {
-    next(err);
-  }
-}
-
 // Step-by-step explanation of the member categorization computation.
 export async function explainProgression(req, res, next) {
   try {

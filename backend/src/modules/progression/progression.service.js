@@ -158,21 +158,40 @@ export async function evaluateAndSave(memberId) {
   return { member: updated, evaluation: r };
 }
 
-// Evaluates all active members; returns a category summary.
-export async function evaluateAll() {
+const STALE_MS = 24 * 60 * 60 * 1000;
+
+// Deliveries, loans and payments re-categorize a member on the spot; this catches
+// drift with time (a member who stops delivering slides out of Active with nobody
+// touching anything) by re-categorizing active members not evaluated in 24 hours.
+export async function evaluateStale() {
   const members = await prisma.member.findMany({
-    where: { status: "ACTIVE" },
+    where: {
+      status: "ACTIVE",
+      OR: [{ lastCategorizedAt: null }, { lastCategorizedAt: { lt: new Date(Date.now() - STALE_MS) } }],
+    },
     select: { id: true },
   });
-  const summary = { evaluated: 0, ACTIVE: 0, MODERATE: 0, INACTIVE: 0, NOT_APPLICABLE: 0 };
-  for (const m of members) {
-    const res = await evaluateAndSave(m.id);
-    if (res) {
-      summary.evaluated += 1;
-      summary[res.evaluation.category] += 1;
+  for (const m of members) await evaluateAndSave(m.id);
+  return members.length;
+}
+
+// Runs at server start, then hourly; each member is still re-done at most once a day.
+export function startAutoCategorize() {
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const n = await evaluateStale();
+      if (n) console.log(`Auto-categorized ${n} members`);
+    } catch (err) {
+      console.error("Auto-categorize failed:", err.message);
+    } finally {
+      running = false;
     }
-  }
-  return summary;
+  };
+  run();
+  setInterval(run, 60 * 60 * 1000).unref();
 }
 
 const fmt = (n) =>

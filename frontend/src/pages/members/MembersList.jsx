@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import api, { apiError } from "../../lib/api";
-import { toast } from "react-toastify";
+import api from "../../lib/api";
 import {
   Button,
   Card,
@@ -15,7 +14,7 @@ import {
   Avatar,
   Pagination, DataTable
 } from "../../components/ui";
-import { Plus, RefreshCw, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 export default function MembersList() {
   const [data, setData] = useState(null);
@@ -25,7 +24,6 @@ export default function MembersList() {
   const [barangayId, setBarangayId] = useState("");
   const [barangays, setBarangays] = useState([]);
   const [page, setPage] = useState(1);
-  const [evaluating, setEvaluating] = useState(false);
 
   const PAGE_SIZE = 10;
 
@@ -70,19 +68,6 @@ export default function MembersList() {
   const hasFilters = search || type || barangayId;
   const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 
-  async function evaluateAll() {
-    setEvaluating(true);
-    try {
-      const res = await api.post("/members/evaluate-all");
-      await load();
-      toast.success(`Categorized ${res.data?.evaluated ?? "all"} members`);
-    } catch (err) {
-      toast.error(apiError(err));
-    } finally {
-      setEvaluating(false);
-    }
-  }
-
   return (
     <div>
       <PageHeader
@@ -90,10 +75,6 @@ export default function MembersList() {
         subtitle="Manage cooperative members and membership progression"
         actions={
           <>
-            <Button variant="secondary" onClick={evaluateAll} disabled={evaluating}>
-              <RefreshCw size={16} className={evaluating ? "animate-spin" : ""} />
-              Categorize all
-            </Button>
             <Link to="/members/new">
               <Button>
                 <Plus size={16} />

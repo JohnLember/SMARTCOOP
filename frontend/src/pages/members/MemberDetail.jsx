@@ -317,11 +317,7 @@ export default function MemberDetail() {
         </Card>
 
         <div className="space-y-4">
-          <MemberCategoryCard
-            member={member}
-            canRecategorize
-            onRecategorized={(updated) => setMember((m) => ({ ...m, ...updated }))}
-          />
+          <MemberCategoryCard member={member} />
 
           <Card>
             <h3 className="mb-3 font-semibold text-[#2F3437]">Login account</h3>

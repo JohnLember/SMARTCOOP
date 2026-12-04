@@ -1,33 +1,14 @@
 import { useState } from "react";
-import api, { apiError } from "../lib/api";
-import { toast } from "react-toastify";
 import { Button, Card, CategoryBadge, Modal } from "./ui";
 import ShowComputation from "./ShowComputation";
 import { formatDate } from "../lib/format";
-import { RefreshCw, AlertTriangle, TrendingUp } from "lucide-react";
+import { AlertTriangle, TrendingUp } from "lucide-react";
 
 // Shows a member's Dynamic Member Categorization (Active/Moderate/Inactive/N-A)
 // with score breakdown, plus a guide on how to reach Active when they haven't.
-// If `canRecategorize`, staff can recompute it live (calls onRecategorized with
-// the updated member fields).
-export default function MemberCategoryCard({ member, canRecategorize = false, onRecategorized }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+// The category updates itself (backend progression.service), so there's no button.
+export default function MemberCategoryCard({ member }) {
   const [showGuide, setShowGuide] = useState(false);
-
-  async function recategorize() {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await api.post(`/members/${member.id}/evaluate`);
-      toast.success("Member re-categorized");
-      onRecategorized?.(res.data.member);
-    } catch (err) {
-      setError(apiError(err));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const category = member.activityCategory;
   const needsGuide = category === "MODERATE" || category === "INACTIVE" || category === "NOT_APPLICABLE";
@@ -42,8 +23,6 @@ export default function MemberCategoryCard({ member, canRecategorize = false, on
         <h3 className="font-semibold text-[#2F3437]">Member category</h3>
         <CategoryBadge category={category} />
       </div>
-
-      {error && <p className="mb-2 text-sm text-[#9F2F2D]">{error}</p>}
 
       <p className="text-xs text-[#5F5E5A]">Activity score</p>
       <p className="mb-3 text-3xl font-bold text-[#346538]">
@@ -98,24 +77,15 @@ export default function MemberCategoryCard({ member, canRecategorize = false, on
         </div>
       )}
 
-      <div className="space-y-2">
-        {canRecategorize && (
-          <Button variant="secondary" className="w-full" onClick={recategorize} disabled={busy}>
-            <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
-            Re-categorize
-          </Button>
-        )}
-        <ShowComputation
-          url={`/members/${member.id}/progression/explain`}
-          label="Show computation"
-          className="w-full"
-        />
-      </div>
-      {member.lastCategorizedAt && (
-        <p className="mt-2 text-xs text-[#5F5E5A]">
-          Last categorized {formatDate(member.lastCategorizedAt)}
-        </p>
-      )}
+      <ShowComputation
+        url={`/members/${member.id}/progression/explain`}
+        label="Show computation"
+        className="w-full"
+      />
+      <p className="mt-2 text-xs text-[#5F5E5A]">
+        Updated automatically
+        {member.lastCategorizedAt ? ` · last ${formatDate(member.lastCategorizedAt)}` : ""}
+      </p>
 
       <CategoryGuideModal open={showGuide} onClose={() => setShowGuide(false)} isAssociate={isAssociate} />
     </Card>
