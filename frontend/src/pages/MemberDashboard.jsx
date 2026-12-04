@@ -344,12 +344,15 @@ function LoanApplyModal({ open, onClose, onSubmitted }) {
     setBusy(true);
     setError("");
     try {
-      await api.post("/loan-applications", {
+      const { data } = await api.post("/loan-applications", {
         principalAmount: parseFloat(form.principalAmount),
         termMonths: parseInt(form.termMonths, 10),
         purpose: form.purpose || null,
       });
-      toast.success("Loan application submitted");
+      // The system decides on the spot; tell the member which way it went.
+      if (data.status === "APPROVED") toast.success("Loan approved. Claim it at the cooperative office.");
+      else if (data.status === "REJECTED") toast.error(`Loan not approved: ${data.decisionReason}`, { autoClose: 10000 });
+      else toast.success("Loan application submitted. Staff will review it.");
       onSubmitted();
     } catch (err) {
       setError(apiError(err));

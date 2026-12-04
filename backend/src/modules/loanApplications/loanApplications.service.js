@@ -3,6 +3,8 @@ import { badRequest, conflict, notFound } from "../../utils/httpError.js";
 import { logActivity } from "../../utils/activityLog.js";
 import { create as createNotification } from "../notifications/notifications.service.js";
 import * as loans from "../finance/loans.service.js";
+import * as credit from "../finance/credit.service.js";
+import { autoDecision } from "./autoDecision.js";
 import { promoteIfEligible, REGULAR_PROMOTION_THRESHOLD } from "../members/members.service.js";
 
 const peso = (n) => `₱${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
@@ -67,14 +69,35 @@ export async function create(memberId, data) {
     select: { id: true, applicationNo: true, status: true, createdAt: true },
   });
 
-  // Notify staff/admin so they can review it. One row per role (notifications
-  // are addressed by a single role). Non-fatal if it fails.
-  const message = `${member.memberNo} applied for a ${peso(data.principalAmount)} loan over ${data.termMonths} month(s). Application ${app.applicationNo}.`;
-  for (const role of ["ADMIN", "STAFF"]) {
-    await createNotification({ title: "New loan application", message, recipientRole: role }, null).catch(() => {});
+  // The system decides, not staff (panel comment): a fresh credit score approves
+  // LOW risk within its suggested limit and rejects HIGH risk; the rest is left
+  // for staff. approve/reject notify the member exactly as a staff decision does.
+  const score = await credit.evaluateAndSave(memberId).catch(() => null);
+  let decision = autoDecision(score, data.principalAmount);
+  try {
+    if (decision.action === "APPROVE") {
+      await approve(app.id, {}, null, `Approved automatically by the system: ${decision.reason}.`);
+    } else if (decision.action === "REJECT") {
+      await reject(app.id, `Rejected automatically by the system: ${decision.reason}`, null);
+    }
+  } catch {
+    decision = { action: "REVIEW", reason: "the automatic decision could not be completed" };
   }
 
-  return app;
+  // Staff/admin still hear about every application — an approved one means cash
+  // to release. One row per role (notifications are addressed by a single role).
+  const applied = `${member.memberNo} applied for a ${peso(data.principalAmount)} loan over ${data.termMonths} month(s). Application ${app.applicationNo}.`;
+  const outcome = {
+    APPROVE: ["Loan approved automatically", `${applied} Approved by the system: ${decision.reason}. The loan has been issued; release the cash at the office.`],
+    REJECT: ["Loan rejected automatically", `${applied} Rejected by the system: ${decision.reason}`],
+    REVIEW: ["Loan application needs review", `${applied} Needs staff review: ${decision.reason}.`],
+  }[decision.action];
+  for (const role of ["ADMIN", "STAFF"]) {
+    await createNotification({ title: outcome[0], message: outcome[1], recipientRole: role }, null).catch(() => {});
+  }
+
+  const status = { APPROVE: "APPROVED", REJECT: "REJECTED", REVIEW: "PENDING" }[decision.action];
+  return { ...app, status, decisionReason: decision.reason };
 }
 
 export function list({ status, search, barangayId }) {
@@ -104,7 +127,8 @@ export async function getById(id) {
 
 // Approve: create the actual Loan (staff may adjust the terms), then mark the
 // application approved and link it to the new loan.
-export async function approve(id, overrides, actorId) {
+// `note` is only set by the automatic decision; staff approvals leave it null.
+export async function approve(id, overrides, actorId, note = null) {
   const app = await getById(id);
   if (app.status !== "PENDING") throw badRequest("This application has already been reviewed");
 
@@ -124,6 +148,7 @@ export async function approve(id, overrides, actorId) {
     where: { id },
     data: {
       status: "APPROVED",
+      reviewNote: note,
       reviewedByUserId: actorId,
       reviewedAt: new Date(),
       loanId: loan.id,
