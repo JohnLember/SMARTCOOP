@@ -13,6 +13,7 @@ import {
   LogOut,
   UserCircle,
   Truck,
+  Layers,
   Wallet,
   ShieldCheck,
   ReceiptText,
@@ -38,6 +39,7 @@ const NAV = {
     ] },
     { section: "Production", items: [
       { to: "/batches", label: "Loading & Deliveries", icon: Truck },
+      { to: "/segments", label: "Farmer Segments", icon: Layers },
     ] },
     { section: "Finance", items: [
       { to: "/loans", label: "Loans", icon: Wallet },
@@ -61,6 +63,7 @@ const NAV = {
     ] },
     { section: "Production", items: [
       { to: "/batches", label: "Loading & Deliveries", icon: Truck },
+      { to: "/segments", label: "Farmer Segments", icon: Layers },
     ] },
     { section: "Finance", items: [
       { to: "/loans", label: "Loans", icon: Wallet },

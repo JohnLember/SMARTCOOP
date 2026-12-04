@@ -29,6 +29,7 @@ import {
 import { Scale, Users, Wallet, Boxes, Plus, AlertTriangle, Megaphone, ChartLine, ChartColumn } from "lucide-react";
 import { formatDate } from "../../lib/format";
 import ProductionForecast from "../../components/ProductionForecast";
+import { BudgetSplit, SegmentSummary } from "../../components/FarmerSegments";
 
 const SEVERITY_COLOR = { LOW: "slate", MODERATE: "amber", HIGH: "red", CRITICAL: "red" };
 
@@ -127,6 +128,7 @@ export default function MaoDashboard() {
       </div>
 
       <ProductionForecast />
+      <SegmentSummary />
 
       {/* Support programs + Affected areas + Announcement. items-start: each card
           is as tall as its content, so a short program list doesn't stretch into
@@ -365,6 +367,13 @@ function ProgramDetailModal({ programId, members, onClose, onChange }) {
               ))}
             </Select>
           </div>
+
+          {Number(program.budget) > 0 && (
+            <div>
+              <h4 className="mb-1 font-semibold text-[#2F3437]">Suggested split by farmer segment</h4>
+              <BudgetSplit budget={Number(program.budget)} barangayId={program.targetBarangayId ?? undefined} />
+            </div>
+          )}
 
           <div>
             <h4 className="mb-2 font-semibold text-[#2F3437]">

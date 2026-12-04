@@ -14,6 +14,7 @@ import UsersList from "./pages/users/UsersList";
 import Barangays from "./pages/Barangays";
 import BatchesList from "./pages/production/BatchesList";
 import BatchDetail from "./pages/production/BatchDetail";
+import FarmerSegments from "./pages/production/FarmerSegments";
 import LoansList from "./pages/finance/LoansList";
 import MemberLoans from "./pages/finance/MemberLoans";
 import CreditScoring from "./pages/finance/CreditScoring";
@@ -66,6 +67,7 @@ function App() {
         {/* Production (staff) */}
         <Route path="/batches" element={<ProtectedRoute roles={STAFF}><BatchesList /></ProtectedRoute>} />
         <Route path="/batches/:id" element={<ProtectedRoute roles={STAFF}><BatchDetail /></ProtectedRoute>} />
+        <Route path="/segments" element={<ProtectedRoute roles={STAFF}><FarmerSegments /></ProtectedRoute>} />
 
         {/* Finance (staff) */}
         <Route path="/loans" element={<ProtectedRoute roles={STAFF}><LoansList /></ProtectedRoute>} />
