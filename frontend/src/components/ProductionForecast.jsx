@@ -154,7 +154,7 @@ function BarangayRanking({ rows }) {
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="focus-ring mt-2 inline-flex items-center gap-1 rounded text-sm font-medium text-[var(--brand)] hover:underline"
+          className="focus-ring mt-2 inline-flex items-center gap-1 rounded text-sm font-medium text-(--brand) hover:underline"
         >
           {showAll ? `Show top ${TOP}` : `Show all ${rows.length} barangays`}
           {showAll ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
