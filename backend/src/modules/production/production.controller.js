@@ -2,6 +2,7 @@ import { z } from "zod";
 import * as batches from "./batches.service.js";
 import * as deliveries from "./deliveries.service.js";
 import * as receipts from "./receipts.service.js";
+import * as forecasts from "./forecast.service.js";
 import { forbidden } from "../../utils/httpError.js";
 import { assertMemberAccess, memberScopeFor } from "../../utils/access.js";
 
@@ -98,6 +99,22 @@ export async function createDelivery(req, res, next) {
   try {
     if (!isStaff(req.user)) throw forbidden("Only staff can record deliveries");
     res.status(201).json(await deliveries.create(deliverySchema.parse(req.body), req.user.id));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function productionForecast(_req, res, next) {
+  try {
+    res.json(await forecasts.productionForecast());
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function explainProductionForecast(_req, res, next) {
+  try {
+    res.json(await forecasts.explainProductionForecast());
   } catch (err) {
     next(err);
   }

@@ -22,6 +22,10 @@ router.post("/deliveries", staff, controller.createDelivery);
 router.get("/deliveries/:id/explain", controller.explainDelivery);
 router.get("/deliveries/:id", controller.getDelivery);
 
+// --- Yield prediction (aggregate only, so MAO may read it too) ---
+router.get("/forecast", requireRole("ADMIN", "STAFF", "MAO"), controller.productionForecast);
+router.get("/forecast/explain", requireRole("ADMIN", "STAFF", "MAO"), controller.explainProductionForecast);
+
 // --- Receipts (members see own; staff see all) ---
 router.get("/receipts", controller.listReceipts);
 router.get("/receipts/:id", controller.getReceipt);

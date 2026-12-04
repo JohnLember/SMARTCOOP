@@ -28,6 +28,7 @@ import {
 } from "recharts";
 import { Scale, Users, Wallet, Boxes, Plus, AlertTriangle, Megaphone, ChartLine, ChartColumn } from "lucide-react";
 import { formatDate } from "../../lib/format";
+import ProductionForecast from "../../components/ProductionForecast";
 
 const SEVERITY_COLOR = { LOW: "slate", MODERATE: "amber", HIGH: "red", CRITICAL: "red" };
 
@@ -124,6 +125,8 @@ export default function MaoDashboard() {
           )}
         </Card>
       </div>
+
+      <ProductionForecast />
 
       {/* Support programs + Affected areas + Announcement. items-start: each card
           is as tall as its content, so a short program list doesn't stretch into
