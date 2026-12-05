@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { Card, PageSkeleton, PageHeader, StatCard, EmptyState } from "../components/ui";
 import { formatDate } from "../lib/format";
 import ProductionForecast from "../components/ProductionForecast";
+import PriceForecast from "../components/PriceForecast";
 import { Users, UserPlus, UserCheck, FileText, FileCheck, Wallet, Boxes, ChevronRight, ChartLine } from "lucide-react";
 import {
   LineChart,
@@ -107,6 +108,7 @@ export default function Dashboard() {
       </div>
 
       <ProductionForecast />
+      <PriceForecast />
 
       {/* Actionable review queues */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">

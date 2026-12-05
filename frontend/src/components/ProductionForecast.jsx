@@ -17,7 +17,7 @@ const TREND = {
   STEADY: { label: "Steady", color: "slate", Icon: ArrowRight },
 };
 
-function TrendBadge({ direction }) {
+export function TrendBadge({ direction }) {
   if (!direction) return <span className="text-[#A3A29E]">—</span>;
   const { label, color, Icon } = TREND[direction];
   return (

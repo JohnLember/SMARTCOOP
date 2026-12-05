@@ -29,6 +29,7 @@ import {
 import { Scale, Users, Wallet, Boxes, Plus, AlertTriangle, Megaphone, ChartLine, ChartColumn } from "lucide-react";
 import { formatDate } from "../../lib/format";
 import ProductionForecast from "../../components/ProductionForecast";
+import PriceForecast from "../../components/PriceForecast";
 import { BudgetSplit, SegmentSummary } from "../../components/FarmerSegments";
 
 const SEVERITY_COLOR = { LOW: "slate", MODERATE: "amber", HIGH: "red", CRITICAL: "red" };
@@ -128,6 +129,7 @@ export default function MaoDashboard() {
       </div>
 
       <ProductionForecast />
+      <PriceForecast />
       <SegmentSummary />
 
       {/* Support programs + Affected areas + Announcement. items-start: each card

@@ -14,6 +14,7 @@ import {
   UserCircle,
   Truck,
   Layers,
+  Tag,
   Wallet,
   ShieldCheck,
   ReceiptText,
@@ -40,6 +41,7 @@ const NAV = {
     { section: "Production", items: [
       { to: "/batches", label: "Loading & Deliveries", icon: Truck },
       { to: "/segments", label: "Farmer Segments", icon: Layers },
+      { to: "/prices", label: "Rubber Prices", icon: Tag },
     ] },
     { section: "Finance", items: [
       { to: "/loans", label: "Loans", icon: Wallet },
@@ -64,6 +66,7 @@ const NAV = {
     { section: "Production", items: [
       { to: "/batches", label: "Loading & Deliveries", icon: Truck },
       { to: "/segments", label: "Farmer Segments", icon: Layers },
+      { to: "/prices", label: "Rubber Prices", icon: Tag },
     ] },
     { section: "Finance", items: [
       { to: "/loans", label: "Loans", icon: Wallet },

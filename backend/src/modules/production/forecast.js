@@ -1,6 +1,7 @@
 // Rubber yield prediction (panel comment, Sir Bustillo #1). Pure: no Prisma, so
 // it is tested directly (forecast.test.js) and can be reused for price
-// forecasting. Input is one number per calendar month (kg delivered).
+// forecasting. Input is one number per calendar month: kg delivered by default, or
+// any other field (price per kg) via the `field` option.
 //
 // The method grows with the data:
 //   fewer than 3 months  → no prediction ("not enough history")
@@ -12,7 +13,6 @@ export const MIN_MONTHS = 3;
 export const SEASONAL_MONTHS = 24;
 const STEADY_PCT = 2; // a trend under ±2% of the average per month counts as steady
 
-const round = (n) => Math.round(n);
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // "2026-11" + k months → "YYYY-MM"
@@ -33,11 +33,12 @@ export function monthlySeries(rows, lastMonth) {
   return series;
 }
 
-export function forecast(series, horizon = 3) {
+export function forecast(series, horizon = 3, { field = "kg", decimals = 0 } = {}) {
+  const round = (v) => Math.round(v * 10 ** decimals) / 10 ** decimals;
   const n = series.length;
   if (n < MIN_MONTHS) return { status: "INSUFFICIENT", monthsAvailable: n, monthsNeeded: MIN_MONTHS };
 
-  const y = series.map((p) => p.kg);
+  const y = series.map((p) => p[field]);
   const xbar = (n - 1) / 2;
   const ybar = y.reduce((s, v) => s + v, 0) / n;
   let sxy = 0;
@@ -58,7 +59,7 @@ export function forecast(series, horizon = 3) {
     const ratios = {};
     series.forEach((p, x) => {
       const t = trendAt(x);
-      if (t > 0) (ratios[calMonth(p.month)] ??= []).push(p.kg / t);
+      if (t > 0) (ratios[calMonth(p.month)] ??= []).push(p[field] / t);
     });
     const raw = {};
     for (let i = 1; i <= 12; i++) {
@@ -72,7 +73,7 @@ export function forecast(series, horizon = 3) {
   const fitAt = (x, month) => trendAt(x) * (seasonal ? seasonal[calMonth(month)] : 1);
 
   // Spread of past months around the fitted line → the high/low range.
-  const sse = series.reduce((s, p, x) => s + (p.kg - fitAt(x, p.month)) ** 2, 0);
+  const sse = series.reduce((s, p, x) => s + (p[field] - fitAt(x, p.month)) ** 2, 0);
   const se = Math.sqrt(sse / (n - 2));
   // shortcut: ±1.96·SE ignores the extra uncertainty further out; use a full prediction interval if the panel asks.
   const margin = 1.96 * se;
@@ -81,8 +82,8 @@ export function forecast(series, horizon = 3) {
   const predictions = [];
   for (let k = 1; k <= horizon; k++) {
     const month = addMonths(last, k);
-    const kg = Math.max(0, fitAt(n - 1 + k, month));
-    predictions.push({ month, kg: round(kg), low: round(Math.max(0, kg - margin)), high: round(kg + margin) });
+    const v = Math.max(0, fitAt(n - 1 + k, month));
+    predictions.push({ month, [field]: round(v), low: round(Math.max(0, v - margin)), high: round(v + margin) });
   }
 
   const pctPerMonth = ybar > 0 ? (slope / ybar) * 100 : 0;
@@ -104,13 +105,13 @@ export function forecast(series, horizon = 3) {
 
 const kgf = (n) => `${Math.round(n).toLocaleString("en-US")} kg`;
 
-// Step-by-step explanation in the shape <ShowComputation /> renders.
-export function explainForecast(series, f) {
-  const title = "Rubber yield prediction";
+// Step-by-step explanation in the shape <ShowComputation /> renders. Defaults are for
+// yield; price passes its own title, field, formatter and wording.
+export function explainForecast(series, f, { title = "Rubber yield prediction", field = "kg", fmt = kgf, unit = "kg", what = "monthly delivery totals", recorded = "deliveries" } = {}) {
   if (f.status !== "OK") {
     return {
       title,
-      description: `A prediction needs at least ${f.monthsNeeded} complete months of deliveries. The system has ${f.monthsAvailable}. It fills in by itself as months are recorded.`,
+      description: `A prediction needs at least ${f.monthsNeeded} complete months of ${recorded}. The system has ${f.monthsAvailable}. It fills in by itself as months are recorded.`,
       steps: [],
       result: { label: "Prediction", value: "Not enough history yet" },
     };
@@ -119,15 +120,15 @@ export function explainForecast(series, f) {
   const next = f.predictions[0];
   const steps = [
     {
-      label: "Monthly totals used",
+      label: "Monthly figures used",
       formula: `${n} complete months, ${series[0].month} to ${series[n - 1].month} (current month excluded: still incomplete)`,
-      substitution: series.map((p) => `${p.month}: ${kgf(p.kg)}`).join(", "),
-      result: `average ${kgf(f.average)} per month`,
+      substitution: series.map((p) => `${p.month}: ${fmt(p[field])}`).join(", "),
+      result: `average ${fmt(f.average)} per month`,
     },
     {
       label: "Trend line (least squares)",
       formula: "kg = a + b × month number, b = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)²",
-      substitution: `a = ${f.intercept.toLocaleString("en-US")}, b = ${f.slope.toLocaleString("en-US")} kg per month`,
+      substitution: `a = ${f.intercept.toLocaleString("en-US")}, b = ${f.slope.toLocaleString("en-US")} ${unit} per month`,
       result: `${f.trend.pctPerMonth > 0 ? "+" : ""}${f.trend.pctPerMonth}% of the average per month (${f.trend.direction.toLowerCase()})`,
     },
   ];
@@ -147,21 +148,21 @@ export function explainForecast(series, f) {
       substitution: f.seasonal
         ? `(${f.intercept} + ${f.slope} × ${n}) × ${f.seasonal[next.month.slice(5, 7)]}`
         : `${f.intercept} + ${f.slope} × ${n}`,
-      result: kgf(next.kg),
+      result: fmt(next[field]),
     },
     {
       label: "Likely range",
       formula: "prediction ± 1.96 × standard error of past months around the line",
-      substitution: `${kgf(next.kg)} ± 1.96 × ${f.standardError.toLocaleString("en-US")}`,
-      result: `${kgf(next.low)} to ${kgf(next.high)}`,
+      substitution: `${fmt(next[field])} ± 1.96 × ${f.standardError.toLocaleString("en-US")}`,
+      result: `${fmt(next.low)} to ${fmt(next.high)}`,
     }
   );
   return {
     title,
     description: f.seasonal
-      ? "Linear trend through the monthly delivery totals, adjusted by how each calendar month usually compares to the trend."
-      : "Linear trend through the monthly delivery totals. With 24 months of history the system also adjusts for the season.",
+      ? `Linear trend through the ${what}, adjusted by how each calendar month usually compares to the trend.`
+      : `Linear trend through the ${what}. With 24 months of history the system also adjusts for the season.`,
     steps,
-    result: { label: `Predicted for ${next.month}`, value: kgf(next.kg) },
+    result: { label: `Predicted for ${next.month}`, value: fmt(next[field]) },
   };
 }
