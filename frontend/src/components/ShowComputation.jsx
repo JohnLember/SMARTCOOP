@@ -47,6 +47,38 @@ export default function ShowComputation({ url, label = "Show computation", varia
   );
 }
 
+// { columns, rows, footer? }: first column is the row label, the rest are figures.
+function StepTable({ table }) {
+  const num = "px-3 py-1.5 text-right tabular-nums";
+  return (
+    <div className="mt-2 overflow-x-auto rounded-md border border-[#EAEAEA]">
+      <table className="w-full text-xs">
+        <thead className="bg-[#F7F6F3] text-[#5F5E5A]">
+          <tr>
+            {table.columns.map((c, i) => (
+              <th key={c} scope="col" className={i === 0 ? "px-3 py-1.5 text-left font-medium" : `${num} font-medium`}>{c}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#F0EFEC] text-[#2F3437]">
+          {table.rows.map((r) => (
+            <tr key={r[0]}>
+              {r.map((v, i) => (i === 0 ? <th key={i} scope="row" className="px-3 py-1.5 text-left font-medium text-[#5F5E5A]">{v}</th> : <td key={i} className={`${num} ${v === "—" ? "text-[#C4C3BF]" : ""}`}>{v}</td>))}
+            </tr>
+          ))}
+        </tbody>
+        {table.footer && (
+          <tfoot className="border-t border-[#EAEAEA] bg-[#F7F6F3] font-semibold text-[#2F3437]">
+            <tr>
+              {table.footer.map((v, i) => (i === 0 ? <th key={i} scope="row" className="px-3 py-1.5 text-left">{v}</th> : <td key={i} className={num}>{v}</td>))}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
+  );
+}
+
 function ComputationSteps({ data }) {
   return (
     <div>
@@ -58,7 +90,8 @@ function ComputationSteps({ data }) {
               {i + 1}. {s.label}
             </p>
             <p className="font-mono text-xs text-[#787774]">{s.formula}</p>
-            <p className="mt-1 break-words font-mono text-xs text-[#787774]">= {s.substitution}</p>
+            {s.substitution != null && <p className="mt-1 break-words font-mono text-xs text-[#787774]">= {s.substitution}</p>}
+            {s.table && <StepTable table={s.table} />}
             <p className="mt-1 text-sm font-bold text-[#346538]">= {s.result}</p>
           </li>
         ))}

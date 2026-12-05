@@ -96,6 +96,8 @@ export function forecast(series, horizon = 3, { field = "kg", decimals = 0 } = {
     slope: round2(slope),
     intercept: round2(intercept),
     average: round2(ybar),
+    sumXY: round2(sxy),
+    sumXX: round2(sxx),
     standardError: round2(se),
     seasonal,
     trend: { direction, pctPerMonth: round2(pctPerMonth) },
@@ -104,6 +106,27 @@ export function forecast(series, horizon = 3, { field = "kg", decimals = 0 } = {
 }
 
 const kgf = (n) => `${Math.round(n).toLocaleString("en-US")} kg`;
+const MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
+
+// "2026-01" → "Jan. 2026"
+export const monthLabel = (m) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
+// Monthly figures as a table: a row per calendar month, a column per year (oldest
+// first), and a last row with each year's total (kg) or average (price).
+export function yearTable(series, field, fmt, footer = "Total") {
+  const years = [...new Set(series.map((p) => p.month.slice(0, 4)))];
+  const value = new Map(series.map((p) => [p.month, p[field]]));
+  const rows = MONTHS.map((name, i) => [name, ...years.map((y) => {
+    const v = value.get(`${y}-${String(i + 1).padStart(2, "0")}`);
+    return v == null ? "—" : fmt(v);
+  })]);
+  const foot = [footer, ...years.map((y) => {
+    const vs = series.filter((p) => p.month.startsWith(y)).map((p) => p[field]);
+    const sum = vs.reduce((a, v) => a + v, 0);
+    return fmt(footer === "Total" ? sum : sum / vs.length);
+  })];
+  return { columns: ["Month", ...years], rows, footer: foot };
+}
 
 // Step-by-step explanation in the shape <ShowComputation /> renders. Defaults are for
 // yield; price passes its own title, field, formatter and wording.
@@ -118,18 +141,33 @@ export function explainForecast(series, f, { title = "Rubber yield prediction", 
   }
   const n = series.length;
   const next = f.predictions[0];
+  const num = (v, d = 2) => v.toLocaleString("en-US", { maximumFractionDigits: d });
+  const val = (v, d = 2) => (unit === "pesos" ? `${v < 0 ? "−" : ""}₱${num(Math.abs(v), d)}` : `${num(v, d)} ${unit}`);
+  const xbar = (n - 1) / 2;
+  const b = f.sumXY / f.sumXX;
   const steps = [
     {
       label: "Monthly figures used",
-      formula: `${n} complete months, ${series[0].month} to ${series[n - 1].month} (current month excluded: still incomplete)`,
-      substitution: series.map((p) => `${p.month}: ${fmt(p[field])}`).join(", "),
+      formula: `${n} complete months, ${monthLabel(series[0].month)} to ${monthLabel(series[n - 1].month)} (current month excluded: still incomplete)`,
+      table: yearTable(series, field, fmt, field === "kg" ? "Total" : "Average"),
       result: `average ${fmt(f.average)} per month`,
     },
     {
       label: "Trend line (least squares)",
-      formula: "kg = a + b × month number, b = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)²",
-      substitution: `a = ${f.intercept.toLocaleString("en-US")}, b = ${f.slope.toLocaleString("en-US")} ${unit} per month`,
-      result: `${f.trend.pctPerMonth > 0 ? "+" : ""}${f.trend.pctPerMonth}% of the average per month (${f.trend.direction.toLowerCase()})`,
+      formula: `${field} = a + b × month number;  b = Σ(x − avg x)(y − avg y) ÷ Σ(x − avg x)²;  a = avg y − b × avg x`,
+      table: {
+        columns: ["Part", "Worked out"],
+        rows: [
+          ["x = month number", `${monthLabel(series[0].month)} = 0, ${monthLabel(series[1].month)} = 1, … ${monthLabel(series[n - 1].month)} = ${n - 1}`],
+          ["avg x (middle month)", `(0 + 1 + … + ${n - 1}) ÷ ${n} = ${num(xbar)}`],
+          ["y = monthly figure, avg y", `${val(f.average)} (step 1)`],
+          ["Σ(x − avg x)(y − avg y)", num(f.sumXY)],
+          ["Σ(x − avg x)²", num(f.sumXX)],
+          ["b = rise per month", `${num(f.sumXY)} ÷ ${num(f.sumXX)} = ${val(b, 4)}`],
+          [`a = line height at ${monthLabel(series[0].month)}`, `${val(f.average)} ${b < 0 ? "+" : "−"} ${num(Math.abs(b), 4)} × ${num(xbar)} = ${val(f.intercept)}`],
+        ],
+      },
+      result: `${f.trend.pctPerMonth > 0 ? "+" : ""}${f.trend.pctPerMonth}% of the average per month (${num(f.slope)} ÷ ${num(f.average)} × 100) → ${f.trend.direction.toLowerCase()}`,
     },
   ];
   if (f.seasonal) {
@@ -137,13 +175,13 @@ export function explainForecast(series, f, { title = "Rubber yield prediction", 
     steps.push({
       label: "Seasonal index (24+ months of history)",
       formula: "index of a calendar month = average of (actual ÷ trend) for that month, scaled so the 12 indices average 1",
-      substitution: Object.entries(f.seasonal).map(([m, v]) => `${m}: ${v}`).join(", "),
-      result: `month ${calMonth} index ${f.seasonal[calMonth]}`,
+      substitution: MONTHS.map((name, i) => `${name} ${f.seasonal[String(i + 1).padStart(2, "0")]}`).join(", "),
+      result: `${MONTHS[Number(calMonth) - 1]} index ${f.seasonal[calMonth]}`,
     });
   }
   steps.push(
     {
-      label: `Prediction for ${next.month}`,
+      label: `Prediction for ${monthLabel(next.month)}`,
       formula: f.seasonal ? "(a + b × month number) × seasonal index" : "a + b × month number",
       substitution: f.seasonal
         ? `(${f.intercept} + ${f.slope} × ${n}) × ${f.seasonal[next.month.slice(5, 7)]}`
@@ -163,6 +201,6 @@ export function explainForecast(series, f, { title = "Rubber yield prediction", 
       ? `Linear trend through the ${what}, adjusted by how each calendar month usually compares to the trend.`
       : `Linear trend through the ${what}. With 24 months of history the system also adjusts for the season.`,
     steps,
-    result: { label: `Predicted for ${next.month}`, value: fmt(next[field]) },
+    result: { label: `Predicted for ${monthLabel(next.month)}`, value: fmt(next[field]) },
   };
 }

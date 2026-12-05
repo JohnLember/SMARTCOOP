@@ -63,3 +63,24 @@ test("the explanation states the prediction it shows", () => {
   assert.equal(e.result.value, "140 kg");
   assert.equal(explainForecast([], forecast([])).result.value, "Not enough history yet");
 });
+
+test("explain shows the monthly figures as a month × year table", () => {
+  const series = months("2025-11", [100, 200, 300]);
+  const t = explainForecast(series, forecast(series)).steps[0].table;
+  assert.deepEqual(t.columns, ["Month", "2025", "2026"]);
+  assert.deepEqual(t.rows[0], ["Jan.", "—", "300 kg"]);
+  assert.deepEqual(t.rows[10], ["Nov.", "100 kg", "—"]);
+  assert.deepEqual(t.footer, ["Total", "300 kg", "300 kg"]);
+  assert.match(explainForecast(series, forecast(series)).steps[0].formula, /Nov\. 2025 to Jan\. 2026/);
+});
+
+test("explain works out the trend line step by step", () => {
+  const series = months("2026-01", [100, 200, 300]); // x̄ = 1, ȳ = 200
+  const step = explainForecast(series, forecast(series)).steps[1];
+  assert.doesNotMatch(step.formula, /x̄/);
+  const row = (label) => step.table.rows.find((r) => r[0].startsWith(label))[1];
+  assert.equal(row("Σ(x − avg x)(y − avg y)"), "200"); // (−1)(−100) + 0 + (1)(100)
+  assert.equal(row("Σ(x − avg x)²"), "2");
+  assert.equal(row("b ="), "200 ÷ 2 = 100 kg");
+  assert.equal(row("a ="), "200 kg − 100 × 1 = 100 kg");
+});

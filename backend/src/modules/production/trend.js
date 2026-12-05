@@ -7,11 +7,10 @@
 //   Yearly view  → one line per calendar year over Jan–Dec (complete months only),
 //                  and this year's months compared with the same months last year.
 
-import { addMonths, monthlySeries } from "./forecast.js";
+import { addMonths, monthlySeries, monthLabel as label } from "./forecast.js";
 
 export const STEADY_PCT = 5; // within ±5% counts as steady
 const NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const label = (m) => `${NAMES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const kgf = (n) => `${Math.round(n).toLocaleString("en-US")} kg`;
 
 function compare(kg, prevKg) {
