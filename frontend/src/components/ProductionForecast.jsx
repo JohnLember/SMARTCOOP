@@ -17,12 +17,13 @@ const TREND = {
   STEADY: { label: "Steady", color: "slate", Icon: ArrowRight },
 };
 
-export function TrendBadge({ direction }) {
+export function TrendBadge({ direction, label: text }) {
   if (!direction) return <span className="text-[#A3A29E]">—</span>;
   const { label, color, Icon } = TREND[direction];
+  const shown = text ?? label;
   return (
     <Badge color={color}>
-      <Icon size={12} aria-hidden="true" /> {label}
+      <Icon size={12} aria-hidden="true" /> {shown}
     </Badge>
   );
 }

@@ -1,5 +1,6 @@
 import prisma from "../../config/db.js";
 import { forecast, monthlySeries, addMonths, explainForecast } from "./forecast.js";
+import { analyzeTrend, explainTrend } from "./trend.js";
 
 // Monthly kg per barangay, all history. Aggregates only, so MAO may read it.
 async function monthlyRows() {
@@ -56,4 +57,13 @@ export async function explainProductionForecast() {
   const rows = await monthlyRows();
   const series = monthlySeries(rows, months().lastComplete);
   return explainForecast(series, forecast(series));
+}
+
+// Production trend, last 2 years (Sir Bustillo #4). Aggregates only, so MAO may read it.
+export async function productionTrend() {
+  return analyzeTrend(await monthlyRows(), months().current);
+}
+
+export async function explainProductionTrend() {
+  return explainTrend(analyzeTrend(await monthlyRows(), months().current));
 }

@@ -159,3 +159,19 @@ export async function getReceipt(req, res, next) {
     next(err);
   }
 }
+
+export async function productionTrend(_req, res, next) {
+  try {
+    res.json(await forecasts.productionTrend());
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function explainProductionTrend(_req, res, next) {
+  try {
+    res.json(await forecasts.explainProductionTrend());
+  } catch (err) {
+    next(err);
+  }
+}

@@ -2,22 +2,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
-import { Card, PageSkeleton, PageHeader, StatCard, EmptyState } from "../components/ui";
+import { Card, PageSkeleton, PageHeader, StatCard } from "../components/ui";
 import { formatDate } from "../lib/format";
 import ProductionForecast from "../components/ProductionForecast";
 import PriceForecast from "../components/PriceForecast";
-import { Users, UserPlus, UserCheck, FileText, FileCheck, Wallet, Boxes, ChevronRight, ChartLine } from "lucide-react";
+import ProductionTrend from "../components/ProductionTrend";
+import { Users, UserPlus, UserCheck, FileText, FileCheck, Wallet, Boxes, ChevronRight } from "lucide-react";
 import {
-  LineChart,
-  Line,
   PieChart,
   Pie,
   Cell,
-  XAxis,
-  YAxis,
   Tooltip,
   Legend,
-  CartesianGrid,
   ResponsiveContainer,
 } from "recharts";
 
@@ -59,28 +55,7 @@ export default function Dashboard() {
 
       {/* Charts */}
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="col-span-2">
-          <p className="font-mono-meta text-[11px] uppercase tracking-[0.14em] text-[#5F5E5A]">Trend</p>
-          <h3 className="mt-1 mb-4 font-semibold text-[#2F3437]">Monthly rubber production (kg)</h3>
-          {stats.monthlyProduction.length === 0 ? (
-            <EmptyState
-              icon={ChartLine}
-              title="No deliveries in the last 12 months"
-              hint="The trend fills in as deliveries are recorded in Loading & Deliveries."
-              className="h-[240px]"
-            />
-          ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={stats.monthlyProduction}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EAEAEA" />
-                <XAxis dataKey="month" fontSize={12} stroke="#A3A29E" />
-                <YAxis fontSize={12} stroke="#A3A29E" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Line type="monotone" dataKey="totalKg" stroke="#346538" strokeWidth={2.5} dot={{ r: 3, fill: "#346538" }} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
-        </Card>
+        <ProductionTrend className="col-span-2" />
         <Card>
           <p className="font-mono-meta text-[11px] uppercase tracking-[0.14em] text-[#5F5E5A]">Membership</p>
           <h3 className="mt-1 mb-4 font-semibold text-[#2F3437]">Associate vs Regular</h3>

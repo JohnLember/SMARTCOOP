@@ -54,7 +54,7 @@ export async function membersByBarangay() {
 // populates deliveries, but the shape is final so the dashboard works now.
 // ---------------------------------------------------------------------------
 export async function productionStats() {
-  const [totals, byBarangay, deliveries, memberCount] = await Promise.all([
+  const [totals, byBarangay, memberCount] = await Promise.all([
     prisma.rubberDelivery.aggregate({
       _sum: { weightKg: true, totalAmount: true },
       _count: true,
@@ -69,15 +69,6 @@ export async function productionStats() {
       LEFT JOIN rubber_deliveries d ON d.member_id = m.id
       GROUP BY b.id, b.name
       ORDER BY totalKg DESC
-    `,
-    // Monthly trend (last 12 months).
-    prisma.$queryRaw`
-      SELECT DATE_FORMAT(delivery_date, '%Y-%m') AS month,
-             COALESCE(SUM(weight_kg), 0) AS totalKg
-      FROM rubber_deliveries
-      WHERE delivery_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
-      GROUP BY month
-      ORDER BY month ASC
     `,
     prisma.member.count({ where: { status: "ACTIVE" } }),
   ]);
@@ -95,10 +86,6 @@ export async function productionStats() {
       barangay: r.barangay,
       totalKg: num(r.totalKg),
       totalAmount: num(r.totalAmount),
-    })),
-    monthlyTrend: deliveries.map((r) => ({
-      month: r.month,
-      totalKg: num(r.totalKg),
     })),
   };
 }
