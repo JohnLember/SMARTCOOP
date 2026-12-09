@@ -145,6 +145,7 @@ export function explainForecast(series, f, { title = "Rubber yield prediction", 
   const val = (v, d = 2) => (unit === "pesos" ? `${v < 0 ? "−" : ""}₱${num(Math.abs(v), d)}` : `${num(v, d)} ${unit}`);
   const xbar = (n - 1) / 2;
   const b = f.sumXY / f.sumXX;
+  const sign = f.slope < 0 ? "−" : "+";
   const steps = [
     {
       label: "Monthly figures used",
@@ -184,8 +185,8 @@ export function explainForecast(series, f, { title = "Rubber yield prediction", 
       label: `Prediction for ${monthLabel(next.month)}`,
       formula: f.seasonal ? "(a + b × month number) × seasonal index" : "a + b × month number",
       substitution: f.seasonal
-        ? `(${f.intercept} + ${f.slope} × ${n}) × ${f.seasonal[next.month.slice(5, 7)]}`
-        : `${f.intercept} + ${f.slope} × ${n}`,
+        ? `(${f.intercept} ${sign} ${Math.abs(f.slope)} × ${n}) × ${f.seasonal[next.month.slice(5, 7)]}`
+        : `${f.intercept} ${sign} ${Math.abs(f.slope)} × ${n}`,
       result: fmt(next[field]),
     },
     {

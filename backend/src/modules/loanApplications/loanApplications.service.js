@@ -4,6 +4,7 @@ import { logActivity } from "../../utils/activityLog.js";
 import { create as createNotification } from "../notifications/notifications.service.js";
 import * as loans from "../finance/loans.service.js";
 import * as credit from "../finance/credit.service.js";
+import * as progression from "../progression/progression.service.js";
 import { autoDecision } from "./autoDecision.js";
 import { promoteIfEligible, REGULAR_PROMOTION_THRESHOLD } from "../members/members.service.js";
 
@@ -69,11 +70,21 @@ export async function create(memberId, data) {
     select: { id: true, applicationNo: true, status: true, createdAt: true },
   });
 
-  // The system decides, not staff (panel comment): a fresh credit score approves
-  // LOW risk within its suggested limit and rejects HIGH risk; the rest is left
-  // for staff. approve/reject notify the member exactly as a staff decision does.
-  const score = await credit.evaluateAndSave(memberId).catch(() => null);
-  let decision = autoDecision(score, data.principalAmount);
+  const decision = await decide({ id: app.id, memberId, principalAmount: data.principalAmount });
+  await notifyStaff(decision, { member, app, principalAmount: data.principalAmount, termMonths: data.termMonths });
+
+  const status = { APPROVE: "APPROVED", REJECT: "REJECTED", REVIEW: "PENDING" }[decision.action];
+  return { ...app, status, decisionReason: decision.reason };
+}
+
+// The system decides, not staff (panel comment): a Not Applicable activity
+// category is rejected, then a fresh credit score approves LOW risk within its
+// suggested limit and rejects HIGH risk; the rest stays PENDING for staff.
+// approve/reject notify the member exactly as a staff decision does.
+async function decide(app) {
+  const score = await credit.evaluateAndSave(app.memberId).catch(() => null);
+  const activity = await progression.evaluateAndSave(app.memberId).catch(() => null);
+  let decision = autoDecision(score, app.principalAmount, activity?.evaluation.category ?? null);
   try {
     if (decision.action === "APPROVE") {
       await approve(app.id, {}, null, `Approved automatically by the system: ${decision.reason}.`);
@@ -83,10 +94,13 @@ export async function create(memberId, data) {
   } catch {
     decision = { action: "REVIEW", reason: "the automatic decision could not be completed" };
   }
+  return decision;
+}
 
-  // Staff/admin still hear about every application — an approved one means cash
-  // to release. One row per role (notifications are addressed by a single role).
-  const applied = `${member.memberNo} applied for a ${peso(data.principalAmount)} loan over ${data.termMonths} month(s). Application ${app.applicationNo}.`;
+// Staff/admin hear about every decision; an approved one means cash to release.
+// One row per role (notifications are addressed by a single role).
+async function notifyStaff(decision, { member, app, principalAmount, termMonths }) {
+  const applied = `${member.memberNo} applied for a ${peso(principalAmount)} loan over ${termMonths} month(s). Application ${app.applicationNo}.`;
   const outcome = {
     APPROVE: ["Loan approved automatically", `${applied} Approved by the system: ${decision.reason}. The loan has been issued; release the cash at the office.`],
     REJECT: ["Loan rejected automatically", `${applied} Rejected by the system: ${decision.reason}`],
@@ -95,9 +109,41 @@ export async function create(memberId, data) {
   for (const role of ["ADMIN", "STAFF"]) {
     await createNotification({ title: outcome[0], message: outcome[1], recipientRole: role }, null).catch(() => {});
   }
+}
 
-  const status = { APPROVE: "APPROVED", REJECT: "REJECTED", REVIEW: "PENDING" }[decision.action];
-  return { ...app, status, decisionReason: decision.reason };
+// Re-runs the decision on applications still PENDING (those filed before the
+// rule existed, and MEDIUM ones whose member's record has changed since).
+// Those that still need review stay put, without telling staff again.
+// shortcut: re-scores every pending application each run (one credit-history row each); batch daily if pending piles up.
+export async function decidePending() {
+  const apps = await prisma.loanApplication.findMany({ where: { status: "PENDING" }, include: memberSelect, orderBy: { createdAt: "asc" } });
+  let decided = 0;
+  for (const app of apps) {
+    const decision = await decide(app);
+    if (decision.action === "REVIEW") continue;
+    await notifyStaff(decision, { member: app.member, app, principalAmount: app.principalAmount, termMonths: app.termMonths });
+    decided += 1;
+  }
+  return decided;
+}
+
+// Runs at server start, then hourly.
+export function startAutoDecideLoans() {
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const n = await decidePending();
+      if (n) console.log(`Auto-decided ${n} pending loan applications`);
+    } catch (err) {
+      console.error("Auto-decide loans failed:", err.message);
+    } finally {
+      running = false;
+    }
+  };
+  run();
+  setInterval(run, 60 * 60 * 1000).unref();
 }
 
 export function list({ status, search, barangayId }) {

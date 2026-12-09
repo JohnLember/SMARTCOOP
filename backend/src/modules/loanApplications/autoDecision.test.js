@@ -23,3 +23,14 @@ test("no score (failed or no track record) goes to staff", () => {
   assert.equal(autoDecision(null, 100).action, "REVIEW");
   assert.equal(autoDecision({ memberId: 1, insufficientActivity: true }, 100).action, "REVIEW");
 });
+
+test("Not Applicable activity is rejected, whatever the credit score", () => {
+  assert.equal(autoDecision(score("LOW"), 100, "NOT_APPLICABLE").action, "REJECT");
+  assert.equal(autoDecision(null, 100, "NOT_APPLICABLE").action, "REJECT");
+  assert.match(autoDecision(null, 100, "NOT_APPLICABLE").reason, /Not Applicable/);
+});
+
+test("other activity categories leave the credit-score rule in charge", () => {
+  assert.equal(autoDecision(score("LOW"), 100, "INACTIVE").action, "APPROVE");
+  assert.equal(autoDecision(score("MEDIUM"), 100, "ACTIVE").action, "REVIEW");
+});
